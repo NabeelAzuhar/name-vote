@@ -61,6 +61,16 @@ assert.strictEqual(poll.phase, 'results');
 assert.strictEqual((await fetch(`${BASE}/api/rooms/ZZZZZ`)).status, 404);
 assert.strictEqual((await fetch(`${BASE}/api/rooms/${code}/init`, { method: 'POST' })).status, 404, 'init is not public');
 
+// Hardening
+const plain = await fetch(`${BASE}/api/rooms/${code}/join`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '{"nickname":"x"}' });
+assert.strictEqual(plain.status, 415, 'non-JSON posts are refused');
+assert.strictEqual((await fetch(`${BASE}/api/rooms/${code}`)).status, 404, 'no public existence check');
+const c2 = (await post("/api/rooms", { names: ["A", "B"] })).body;
+assert.strictEqual((await post(`/api/rooms/${c2.code}/host`, { token: c2.hostToken, action: 'setLocked', locked: true })).status, 200);
+assert.strictEqual((await post(`/api/rooms/${c2.code}/join`, { nickname: 'late' })).status, 403, 'locked game refuses joins');
+const csp = (await fetch(BASE + '/')).headers.get('content-security-policy') || '';
+assert.match(csp, /object-src 'none'/, 'security headers are served with the pages');
+
 // Static pages, with and without the .html redirect
 for (const p of ['/', '/host.html', '/play.html', '/common.js', '/style.css', '/vendor/qrcode.min.js']) {
   assert.strictEqual((await fetch(BASE + p)).status, 200, p);

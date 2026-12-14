@@ -135,6 +135,14 @@ function listen(port, path) {
   assert.strictEqual(s.history[0].podium[0][0].votes, 3);
   assert.strictEqual(g0.latest().phase, 'finished');
 
+  // Hardening: JSON only, no existence probe, joining can be locked
+  const plain = await new Promise((res) => {
+    const rq = http.request({ port, method: 'POST', path: `/api/rooms/${code}/join`, headers: { 'Content-Type': 'text/plain' } }, (x) => { x.resume(); res(x.statusCode); });
+    rq.end('{"nickname":"x"}');
+  });
+  assert.strictEqual(plain, 415, 'non-JSON posts are refused');
+  assert.strictEqual((await api('GET', `/api/rooms/${code}`)).status, 404, 'no public existence check');
+
   // Podium with ties and the top-5 cap: 7 names, votes 3,3,2,2,1,1,1 -> places 1,1,2,2,3,3,3
   const c2 = (await api('POST', '/api/rooms', { names: ['A', 'B', 'C', 'D', 'E', 'F', 'G'], questions: [{ text: 'q', seconds: 30 }] })).body;
   const h2 = listen(port, `/api/rooms/${c2.code}/state?token=${c2.hostToken}`);
@@ -149,12 +157,22 @@ function listen(port, path) {
   assert.strictEqual(s.podium[0][0].votes, 3);
   h2.req.destroy();
 
+  // Locking: new players are refused, existing ones are unaffected
+  const c3 = (await api('POST', '/api/rooms', { names: ['A', 'B'] })).body;
+  assert.strictEqual((await api('POST', `/api/rooms/${c3.code}/host`, { token: c3.hostToken, action: 'setLocked', locked: true })).status, 200);
+  assert.strictEqual((await api('POST', `/api/rooms/${c3.code}/join`, { nickname: 'late' })).status, 403, 'locked room refuses joins');
+  assert.strictEqual((await api('POST', `/api/rooms/${c3.code}/host`, { token: 'bad', action: 'setLocked', locked: false })).status, 403);
+  assert.strictEqual((await api('POST', `/api/rooms/${c3.code}/host`, { token: c3.hostToken, action: 'setLocked', locked: false })).status, 200);
+  assert.strictEqual((await api('POST', `/api/rooms/${c3.code}/join`, { nickname: 'ok' })).status, 200);
+
   // Static pages and security headers
   for (const p of ['/', '/host.html', '/play.html', '/vendor/qrcode.min.js', '/host.js', '/play.js', '/common.js', '/index.js', '/style.css']) {
     const r = await new Promise((res) => http.get({ port, path: p }, (x) => { x.resume(); res(x); }));
     assert.strictEqual(r.statusCode, 200, p);
   }
   assert.strictEqual((await api('GET', '/../../etc/passwd')).status, 404);
+  const hdr = await new Promise((res) => http.get({ port, path: '/' }, (x) => { x.resume(); res(x.headers); }));
+  assert.match(hdr['content-security-policy'], /object-src 'none'/);
 
   console.log('All tests passed');
   host.req.destroy();

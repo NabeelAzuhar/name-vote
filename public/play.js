@@ -32,13 +32,6 @@ async function start() {
     showError('That game code is not valid.');
     return;
   }
-  try {
-    const r = await fetch(`/api/rooms/${code}`);
-    if (!r.ok) throw new Error('Game not found. Check the code.');
-  } catch (e) {
-    showError(e.message);
-    return;
-  }
   if (guestId) listen();
   else {
     $('#jcode').textContent = code;

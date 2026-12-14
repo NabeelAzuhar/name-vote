@@ -113,8 +113,16 @@ async function act(body) {
 
 const timer = makeTimer($('#time'), $('#bar'));
 
+let locked = false;
+
 function render(s) {
   for (const id of ['lobby', 'live', 'finished']) $('#' + id).hidden = true;
+  locked = !!s.locked;
+  $('#lockrow').hidden = s.phase === 'finished';
+  $('#lock').textContent = locked ? 'Unlock joining' : 'Lock joining';
+  $('#locknote').textContent = locked
+    ? 'Joining is locked. Nobody new can join.'
+    : 'Lock joining once everyone is in, so outsiders cannot add votes.';
 
   if (s.phase === 'lobby') {
     $('#lobby').hidden = false;
@@ -184,6 +192,7 @@ $('#addq2').addEventListener('submit', async (e) => {
   await act({ action: 'addQuestion', text, seconds: Number($('#newsec').value) });
   $('#newq').value = '';
 });
+$('#lock').addEventListener('click', () => act({ action: 'setLocked', locked: !locked }));
 $('#start').addEventListener('click', () => act({ action: 'start' }));
 $('#end').addEventListener('click', () => act({ action: 'end' }));
 $('#next').addEventListener('click', () => act({ action: 'next' }));

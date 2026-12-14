@@ -14,3 +14,14 @@ class_name = "Room"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+# Per-IP rate limits (counted across all Worker instances).
+[[ratelimits]]
+name = "CREATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "JOIN_LIMITER"
+namespace_id = "1002"
+simple = { limit = 200, period = 60 }

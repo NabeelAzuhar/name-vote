@@ -52,7 +52,7 @@ const SEC_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Content-Security-Policy':
-    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'",
+    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; frame-ancestors 'none'",
 };
 
 function json(res, code, obj) {
@@ -60,6 +60,8 @@ function json(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 const reply = (res, r) => json(res, r.status, r.body);
+// Requiring JSON forces browsers to preflight cross-site requests, so other websites cannot post to us.
+const isJson = (req) => String(req.headers['content-type'] || '').startsWith('application/json');
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -116,6 +118,7 @@ async function handle(req, res) {
   }
 
   if (req.method === 'POST' && p === '/api/rooms') {
+    if (!isJson(req)) return json(res, 415, { error: 'Send JSON.' });
     if (limited(req, 'create', 10)) return json(res, 429, { error: 'Too many games created. Try again in a minute.' });
     if (rooms.size >= MAX_ROOMS) return json(res, 503, { error: 'The server is busy. Try again later.' });
     const b = await readBody(req);
@@ -133,8 +136,7 @@ async function handle(req, res) {
   if (!entry) return json(res, 404, { error: 'Room not found. Check the code.' });
   const { room } = entry;
   const sub = m[2];
-
-  if (req.method === 'GET' && !sub) return json(res, 200, { exists: true, phase: room.phase });
+  if (!sub) return json(res, 404, { error: 'Not found' });
 
   if (req.method === 'GET' && sub === 'state') {
     const role = G.authRole(room, url.searchParams.get('token'), url.searchParams.get('guest'));
@@ -144,6 +146,7 @@ async function handle(req, res) {
   }
 
   if (req.method !== 'POST') return json(res, 405, { error: 'Method not allowed' });
+  if (!isJson(req)) return json(res, 415, { error: 'Send JSON.' });
   const b = await readBody(req);
 
   if (sub === 'join') {

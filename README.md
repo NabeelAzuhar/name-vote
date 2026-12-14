@@ -12,6 +12,7 @@ A live, Kahoot-style voting game for choosing a name. The organiser adds the can
 - **Change your mind:** each guest has one vote per question, which they can change until time runs out.
 - **Jackbox-style lobby:** every guest gets a random cartoon avatar (with a shuffle button) and appears on the organiser's screen as they join.
 - **Works on any connection:** guests do not need to be on the same wifi as the organiser.
+- **Lock joining:** once everyone is in, the organiser can lock the game so nobody else can join or add votes.
 - **Final summary:** after the last question, everyone sees the podium and top 5 for every round.
 
 ## How a game runs
@@ -24,14 +25,14 @@ A live, Kahoot-style voting game for choosing a name. The organiser adds the can
 
 ## Quick start (local)
 
-Needs Node.js 20 or later. There are no runtime dependencies.
+Needs Node.js 20 or later. A simple Node server runs the game on your computer with no dependencies, for trying it out and for the tests. It keeps games in memory, so a restart ends them.
 
 ```sh
 npm start        # http://localhost:3000
 npm test         # plays a full game against the Node server
 ```
 
-Open `http://localhost:3000/host.html` to create a game. Phones on the same wifi can join through the QR code, which uses your computer's network address automatically.
+Open `http://localhost:3000/host.html` to create a game. Phones on the same wifi can join through the QR code, which uses your computer's network address automatically. Set `PUBLIC_URL` if you want the QR code to use a different address, and `TRUST_PROXY=1` if the server sits behind a proxy.
 
 ## Deploy to Cloudflare (free plan)
 
@@ -46,16 +47,6 @@ npm run deploy:cf    # publishes to https://name-vote.<your-subdomain>.workers.d
 ```
 
 Check Cloudflare's current free-plan limits for Workers and Durable Objects before running a very large event.
-
-## Other hosts (Node or Docker)
-
-The included `Dockerfile` and `fly.toml` run the Node server. It must be a single always-on instance, because games are held in memory and a restart ends them. Hosts that sleep when idle will lose games. Set `TRUST_PROXY=1` behind a proxy so rate limits see the real client address (the Dockerfile does this).
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `PORT` | `3000` | Port the Node server listens on |
-| `PUBLIC_URL` | none | Address used for the QR code when you open the host page via `localhost` |
-| `TRUST_PROXY` | off | Set to `1` to read the client address from `X-Forwarded-For` |
 
 ## How it works
 
@@ -72,14 +63,13 @@ The included `Dockerfile` and `fly.toml` run the Node server. It must be a singl
 - The server decides what each viewer sees. Guests never receive other guests' secret IDs, and the candidate names stay hidden from guests until voting starts.
 - Ranking is dense: names with the same votes share a place, and the next place is the next vote count down.
 - Browsers try a WebSocket first and fall back to asking for changes once a second, which works through any proxy or tunnel. The Node server uses the fallback.
-- Games expire 12 hours after they are created.
 
 ## Project layout
 
 | Path | What it is |
 | --- | --- |
 | `game.js` | Shared game rules |
-| `server.js` | Node server (local use and Docker hosts) |
+| `server.js` | Simple Node server for local use and tests |
 | `worker/index.js` | Cloudflare Worker entry and routing |
 | `worker/room.js` | Durable Object: one game, saved state, WebSockets, question timer |
 | `public/` | Pages, styles and scripts (`host.*`, `play.*`, `common.js`) and the bundled QR code library |
@@ -89,13 +79,18 @@ The included `Dockerfile` and `fly.toml` run the Node server. It must be a singl
 
 ## Limits and safety
 
-- 500 guests, 100 names and 30 questions per game.
+- 500 guests, 100 names and 30 questions per game. Time limits are 5 to 600 seconds.
 - Nicknames are up to 20 characters, names up to 40, and questions up to 140.
-- Time limits range from 5 to 600 seconds.
-- The Node server limits each network address to 10 new games and 300 joins a minute. The Worker applies a best-effort limit on creating games.
-- Anyone with the link can create games. If you publish the address widely, add a Cloudflare rate-limiting rule or an Access policy.
-- The organiser's control key is stored in their browser. If they switch device or clear browser data, they lose control of that game.
-- There are no accounts and no tracking. The only personal data is the nicknames guests type, kept for the life of a game.
+- On Cloudflare, each network address is limited to 10 new games and 200 joins a minute. These are set in `wrangler.toml`.
+- Requests must be JSON and under 100 KB. Browsers on other websites cannot post to the game.
+- Pages are served with a strict content security policy. Everything typed by users is shown as plain text, never as HTML.
+- The organiser's key and each guest's key are random and secret. The game code alone lets someone join, but not control the game.
+- **Lock joining** stops anyone who learns the code from joining and adding votes. Use it once everyone is in.
+- Guests are anonymous, so one person can still join twice from two devices. The organiser's lock and the 500-guest cap limit the damage.
+- Anyone with the link can create games. Add a Cloudflare rate-limiting rule or Access policy if you share the address widely.
+- Nicknames are typed by guests and appear on the organiser's screen, so the organiser should check the room before projecting it.
+- The organiser's key is stored in their browser. If they switch device or clear browser data, they lose control of that game.
+- There are no accounts and no tracking. The only personal data is the nicknames guests type, kept for the life of a game. Games expire after 12 hours.
 
 ## Licence
 

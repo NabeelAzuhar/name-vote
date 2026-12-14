@@ -76,6 +76,7 @@ export function createRoomState(code, names, questions, now) {
     history: [], // closed questions: { text, top, podium, total }
     guests: {}, // guestId -> { nick, avatar, n }
     guestSeq: 0,
+    locked: false, // organiser can stop new players joining (stops vote stuffing by outsiders)
     version: 1,
     created: now,
   };
@@ -143,6 +144,7 @@ export function stateFor(room, role, guestId, now) {
     qIndex: room.qIndex,
     qCount: room.questions.length,
     guestCount: Object.keys(room.guests).length,
+    locked: room.locked,
     history: room.phase === 'finished' ? room.history : undefined,
     version: room.version,
   };
@@ -174,6 +176,7 @@ export function stateFor(room, role, guestId, now) {
 
 // ---------- actions ----------
 export function join(room, b) {
+  if (room.locked) return fail(403, 'This game is not accepting new players.');
   if (Object.keys(room.guests).length >= LIMITS.guests) return fail(400, 'This room is full.');
   const nick = clean(b.nickname, 20);
   if (!nick) return fail(400, 'Enter a nickname.');
@@ -224,6 +227,10 @@ export function hostAction(room, b, now) {
       if (!Number.isInteger(b.index) || !room.questions[b.index]) return fail(400, 'Unknown question.');
       if (room.questions.length === 1) return fail(400, 'Keep at least one question.');
       room.questions.splice(b.index, 1);
+      break;
+    }
+    case 'setLocked': {
+      room.locked = b.locked === true;
       break;
     }
     case 'start': {

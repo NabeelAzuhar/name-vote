@@ -88,8 +88,6 @@ export class Room extends DurableObject {
     if (!this.room) return json(404, { error: 'Room not found. Check the code.' });
     const room = this.room;
 
-    if (req.method === 'GET' && !sub) return json(200, { exists: true, phase: room.phase });
-
     const token = url.searchParams.get('token');
     const guestId = url.searchParams.get('guest');
 
