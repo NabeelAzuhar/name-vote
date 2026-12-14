@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Name Vote</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="wrap">
+  <div class="brand">Name Vote</div>
+  <div id="err" class="error" role="alert" hidden></div>
+  <div id="conn" class="small" style="color:#ffd7a0" hidden>Reconnecting…</div>
+
+  <section id="join" class="card" hidden>
+    <h2>Join game <span id="jcode"></span></h2>
+    <form id="joinform" class="stack">
+      <label for="nick">Your nickname</label>
+      <input id="nick" maxlength="20" autocomplete="nickname" required>
+      <div class="avatar-pick">
+        <div id="avpick" aria-label="Your avatar"></div>
+        <button type="button" id="shuffle" class="ghost">Shuffle my face</button>
+      </div>
+      <button class="big" type="submit">Join</button>
+    </form>
+  </section>
+
+  <section id="wait" class="card center" hidden>
+    <div id="me"></div>
+    <h2 id="hi">You're in!</h2>
+    <p class="muted pulse">Waiting for the organiser to start…</p>
+    <div id="guestgrid" class="guestgrid"></div>
+  </section>
+
+  <section id="live" hidden>
+    <div class="card">
+      <div class="qmeta" id="qmeta"></div>
+      <div class="qtext" id="qtext"></div>
+      <div id="timerbox">
+        <div class="timer" id="time">0:00</div>
+        <div class="bar"><i id="bar"></i></div>
+      </div>
+      <p id="status" class="muted"></p>
+    </div>
+    <div class="card" id="choicecard">
+      <h2>Your vote</h2>
+      <div id="choices" class="choices"></div>
+    </div>
+    <div class="card">
+      <h2 id="lbtitle">Top names</h2>
+      <div id="lb"></div>
+    </div>
+  </section>
+
+  <section id="finished" hidden>
+    <div class="card">
+      <h2>Final results</h2>
+      <div id="sum"></div>
+    </div>
+  </section>
+</main>
+<script src="/common.js"></script>
+<script src="/play.js"></script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Name Vote: Organiser</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="wrap wide">
+  <div class="brand">Name Vote · Organiser</div>
+  <div id="err" class="error" role="alert" hidden></div>
+
+  <!-- Setup -->
+  <section id="setup" hidden>
+    <div class="card">
+      <h2>1. Candidate names</h2>
+      <p class="muted small">One name per line. Guests vote for these.</p>
+      <label for="names" class="small">Names</label>
+      <textarea id="names" placeholder="Aurora&#10;Nimbus&#10;Pulse"></textarea>
+    </div>
+    <div class="card">
+      <h2>2. Questions</h2>
+      <p class="muted small">Each question is a round with its own time limit. Everyone votes from the same list of names.</p>
+      <div id="qrows" class="stack"></div>
+      <p><button type="button" id="addq" class="ghost">Add a question</button></p>
+    </div>
+    <button id="create" class="big">Create the game</button>
+    <p id="resume" class="small" style="color:#d8ccff" hidden></p>
+  </section>
+
+  <!-- Room -->
+  <section id="room" hidden>
+    <div id="conn" class="small" style="color:#ffd7a0" hidden>Reconnecting…</div>
+
+    <div id="lobby" hidden>
+      <div class="card center">
+        <div class="muted">Join at <strong id="joinurl"></strong> or scan</div>
+        <div class="joinbox">
+          <div id="qr" class="qr" aria-label="QR code to join"></div>
+          <div>
+            <div class="muted">Game code</div>
+            <div class="code" id="bigcode"></div>
+          </div>
+        </div>
+        <p><strong id="guests">0</strong> <span class="muted">guests joined</span></p>
+        <div id="guestgrid" class="guestgrid" aria-live="polite"></div>
+      </div>
+      <div class="two">
+        <div class="card">
+          <h2>Names (<span id="ncount">0</span>)</h2>
+          <form id="addname" class="row">
+            <input class="grow" id="newname" maxlength="40" placeholder="Add a name" autocomplete="off">
+            <button class="ghost" type="submit">Add</button>
+          </form>
+          <div id="nlist" class="chips"></div>
+        </div>
+        <div class="card">
+          <h2>Questions (<span id="qcount">0</span>)</h2>
+          <div id="qlist"></div>
+          <form id="addq2" class="row" style="margin-top:10px">
+            <input class="grow" id="newq" maxlength="140" placeholder="New question" autocomplete="off">
+            <input class="num" id="newsec" type="number" min="5" max="600" value="30" aria-label="Seconds">
+            <button class="ghost" type="submit">Add</button>
+          </form>
+        </div>
+      </div>
+      <button id="start" class="big">Start the first question</button>
+      <p id="starthint" class="small" style="color:#d8ccff"></p>
+    </div>
+
+    <div id="live" hidden>
+      <div class="card">
+        <div class="qmeta" id="qmeta"></div>
+        <div class="qtext" id="qtext"></div>
+        <div id="timerbox">
+          <div class="timer" id="time">0:00</div>
+          <div class="bar"><i id="bar"></i></div>
+        </div>
+        <p class="muted" id="votedline"></p>
+      </div>
+      <div class="card">
+        <h2 id="lbtitle">Top names</h2>
+        <div id="lb"></div>
+      </div>
+      <div class="row">
+        <button id="end" class="danger" hidden>End this question now</button>
+        <button id="next" hidden></button>
+      </div>
+      <p class="small" style="color:#d8ccff">Game code <strong id="code2"></strong></p>
+    </div>
+
+    <div id="finished" hidden>
+      <div class="card">
+        <h2>Final results</h2>
+        <div id="sum"></div>
+      </div>
+      <a class="btn" href="/host.html" id="again">Create a new game</a>
+    </div>
+  </section>
+</main>
+<script src="/common.js"></script>
+<script src="/vendor/qrcode.min.js"></script>
+<script src="/host.js"></script>
+</body>
+</html>

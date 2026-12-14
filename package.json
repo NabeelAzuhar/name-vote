@@ -1,0 +1,19 @@
+{
+  "name": "name-vote",
+  "version": "1.0.0",
+  "description": "Kahoot-style live voting game for choosing a name",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js",
+    "dev:cf": "wrangler dev",
+    "deploy:cf": "wrangler deploy",
+    "test:cf": "node test-worker.js"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

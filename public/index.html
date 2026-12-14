@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Name Vote</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="wrap">
+  <div class="brand">Name Vote</div>
+  <h1>Pick the winning name, together.</h1>
+  <p style="color:#d8ccff">Join a live vote with a code, or run your own.</p>
+
+  <section class="card">
+    <h2>Join a vote</h2>
+    <form id="join" class="stack">
+      <label for="code">Game code</label>
+      <input id="code" name="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. K7M2P" required>
+      <button class="big" type="submit">Join</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Run a vote</h2>
+    <p class="muted">Add your candidate names and questions, then share the code or QR code.</p>
+    <a class="btn" href="/host.html">Create a vote</a>
+  </section>
+</main>
+<script src="/common.js"></script>
+<script src="/index.js"></script>
+</body>
+</html>
