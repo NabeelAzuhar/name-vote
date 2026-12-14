@@ -140,7 +140,7 @@ async function handle(req, res) {
 
   if (req.method === 'GET' && sub === 'state') {
     const role = G.authRole(room, url.searchParams.get('token'), url.searchParams.get('guest'));
-    if (!role) return json(res, 403, { error: 'Not allowed' });
+    if (!role) return json(res, 403, { error: G.wasKicked(room, url.searchParams.get('guest')) ? 'removed' : 'Not allowed' });
     if (Number(url.searchParams.get('v')) === room.version) return json(res, 200, { unchanged: true });
     return json(res, 200, G.stateFor(room, role, url.searchParams.get('guest'), Date.now()));
   }

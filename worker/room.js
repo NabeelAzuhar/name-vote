@@ -31,6 +31,12 @@ export class Room extends DurableObject {
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment() || {};
       try {
+        // A guest the organiser removed is told once, then disconnected.
+        if (a.role === 'guest' && !G.authRole(this.room, null, a.guestId)) {
+          ws.send(JSON.stringify({ removed: true }));
+          ws.close(1000, 'Removed');
+          continue;
+        }
         ws.send(JSON.stringify(G.stateFor(this.room, a.role, a.guestId, now)));
       } catch (_) { /* socket already closed */ }
     }
@@ -93,7 +99,7 @@ export class Room extends DurableObject {
 
     if (req.method === 'GET' && sub === 'state') {
       const role = G.authRole(room, token, guestId);
-      if (!role) return json(403, { error: 'Not allowed' });
+      if (!role) return json(403, { error: G.wasKicked(room, guestId) ? 'removed' : 'Not allowed' });
       if (Number(url.searchParams.get('v')) === room.version) return json(200, { unchanged: true });
       return json(200, G.stateFor(room, role, guestId, Date.now()));
     }

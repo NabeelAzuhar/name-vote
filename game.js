@@ -76,6 +76,7 @@ export function createRoomState(code, names, questions, now) {
     history: [], // closed questions: { text, top, podium, total }
     guests: {}, // guestId -> { nick, avatar, n }
     guestSeq: 0,
+    kicked: {}, // guestIds removed by the organiser
     locked: false, // organiser can stop new players joining (stops vote stuffing by outsiders)
     version: 1,
     created: now,
@@ -85,6 +86,8 @@ export function createRoomState(code, names, questions, now) {
 }
 
 export const isExpired = (room, now) => now - room.created > LIMITS.ttlMs;
+
+export const wasKicked = (room, guestId) => !!room.kicked && Object.hasOwn(room.kicked, guestId);
 
 export function authRole(room, token, guestId) {
   if (token && safeEqual(token, room.hostToken)) return 'host';
@@ -227,6 +230,14 @@ export function hostAction(room, b, now) {
       if (!Number.isInteger(b.index) || !room.questions[b.index]) return fail(400, 'Unknown question.');
       if (room.questions.length === 1) return fail(400, 'Keep at least one question.');
       room.questions.splice(b.index, 1);
+      break;
+    }
+    case 'kick': {
+      if (room.phase !== 'lobby') return fail(400, 'Guests can only be removed before the game starts.');
+      const gid = Object.keys(room.guests).find((k) => room.guests[k].n === b.id);
+      if (!gid) return fail(400, 'That guest has already left.');
+      delete room.guests[gid];
+      (room.kicked ||= {})[gid] = true;
       break;
     }
     case 'setLocked': {

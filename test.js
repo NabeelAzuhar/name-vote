@@ -157,6 +157,25 @@ function listen(port, path) {
   assert.strictEqual(s.podium[0][0].votes, 3);
   h2.req.destroy();
 
+  // Kicking: lobby only, organiser only, and the removed guest is told why
+  const c4 = (await api('POST', '/api/rooms', { names: ['A', 'B'] })).body;
+  const k = [];
+  for (let i = 0; i < 3; i++) k.push((await api('POST', `/api/rooms/${c4.code}/join`, { nickname: `K${i}` })).body.guestId);
+  const kick = (id, token = c4.hostToken) => api('POST', `/api/rooms/${c4.code}/host`, { token, action: 'kick', id });
+  assert.strictEqual((await kick(2, 'bad')).status, 403, 'only the organiser can kick');
+  assert.strictEqual((await kick(99)).status, 400, 'unknown guest');
+  assert.strictEqual((await kick(2)).status, 200);
+  const after = (await api('GET', `/api/rooms/${c4.code}/state?token=${c4.hostToken}&v=-1`)).body;
+  assert.deepStrictEqual(after.guests.map((g) => g.nick), ['K0', 'K2'], 'removed guest leaves the list');
+  assert.strictEqual(after.guestCount, 2);
+  const gone = await api('GET', `/api/rooms/${c4.code}/state?guest=${k[1]}&v=-1`);
+  assert.strictEqual(gone.status, 403);
+  assert.strictEqual(gone.body.error, 'removed', 'removed guest is told why');
+  assert.strictEqual((await api('POST', `/api/rooms/${c4.code}/vote`, { guestId: k[1], index: 0 })).status, 403);
+  assert.strictEqual((await api('GET', `/api/rooms/${c4.code}/state?guest=${k[0]}&v=-1`)).status, 200, 'other guests are unaffected');
+  await api('POST', `/api/rooms/${c4.code}/host`, { token: c4.hostToken, action: 'start' });
+  assert.strictEqual((await kick(3)).status, 400, 'no kicking once the game has started');
+
   // Locking: new players are refused, existing ones are unaffected
   const c3 = (await api('POST', '/api/rooms', { names: ['A', 'B'] })).body;
   assert.strictEqual((await api('POST', `/api/rooms/${c3.code}/host`, { token: c3.hostToken, action: 'setLocked', locked: true })).status, 200);

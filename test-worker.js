@@ -61,6 +61,22 @@ assert.strictEqual(poll.phase, 'results');
 assert.strictEqual((await fetch(`${BASE}/api/rooms/ZZZZZ`)).status, 404);
 assert.strictEqual((await fetch(`${BASE}/api/rooms/${code}/init`, { method: 'POST' })).status, 404, 'init is not public');
 
+// Kicking: a connected guest is told once and disconnected
+const c3 = (await post('/api/rooms', { names: ['A', 'B'] })).body;
+const kid = (await post(`/api/rooms/${c3.code}/join`, { nickname: 'Doomed', avatar: 1 })).body.guestId;
+const kicked = socket(`/api/rooms/${c3.code}/ws?guest=${kid}`);
+const kh = socket(`/api/rooms/${c3.code}/ws?token=${c3.hostToken}`);
+await wait(800);
+assert.strictEqual(kicked.latest().nickname, 'Doomed');
+const gid = kh.latest().guests[0].id;
+assert.strictEqual((await post(`/api/rooms/${c3.code}/host`, { token: c3.hostToken, action: 'kick', id: gid })).status, 200);
+await wait(800);
+assert.ok(kicked.states.some((s) => s.removed), 'kicked guest gets a removed message');
+assert.strictEqual(kh.latest().guestCount, 0, 'organiser sees them go');
+const again = await (await fetch(`${BASE}/api/rooms/${c3.code}/state?guest=${kid}&v=-1`)).json();
+assert.strictEqual(again.error, 'removed');
+kicked.ws.close(); kh.ws.close();
+
 // Hardening
 const plain = await fetch(`${BASE}/api/rooms/${code}/join`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '{"nickname":"x"}' });
 assert.strictEqual(plain.status, 415, 'non-JSON posts are refused');

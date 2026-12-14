@@ -140,6 +140,16 @@ button.icon { padding: 6px 10px; }
   width: 92px; padding: 10px 6px 8px;
   background: var(--blush); border-radius: 16px;
 }
+.gtile { position: relative; }
+.gtile .kick {
+  position: absolute; top: -6px; right: -6px;
+  width: 24px; height: 24px; padding: 0; border-radius: 50%;
+  background: var(--bad); color: #fff; font-size: 1rem; line-height: 1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .3);
+  opacity: 0;
+}
+.gtile:hover .kick, .gtile:focus-within .kick, .kick:focus-visible { opacity: 1; }
+@media (hover: none) { .gtile .kick { opacity: 1; } }
 .gtile .gname { font-weight: 800; font-size: .85rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--purple-lo); }
 .gtile.me { outline: 3px solid var(--hot); }
 .pop { animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); }

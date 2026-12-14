@@ -12,6 +12,7 @@ A live, Kahoot-style voting game for choosing a name. The organiser adds the can
 - **Change your mind:** each guest has one vote per question, which they can change until time runs out.
 - **Jackbox-style lobby:** every guest gets a random cartoon avatar (with a shuffle button) and appears on the organiser's screen as they join.
 - **Works on any connection:** guests do not need to be on the same wifi as the organiser.
+- **Remove a guest:** before the game starts, the organiser can remove any guest from the lobby with the × on their avatar. The guest sees a clear message.
 - **Lock joining:** once everyone is in, the organiser can lock the game so nobody else can join or add votes.
 - **Final summary:** after the last question, everyone sees the podium and top 5 for every round.
 
@@ -86,6 +87,7 @@ Check Cloudflare's current free-plan limits for Workers and Durable Objects befo
 - Pages are served with a strict content security policy. Everything typed by users is shown as plain text, never as HTML.
 - The organiser's key and each guest's key are random and secret. The game code alone lets someone join, but not control the game.
 - **Lock joining** stops anyone who learns the code from joining and adding votes. Use it once everyone is in.
+- A removed guest can join again with the same code unless joining is locked, so lock the game after removing someone.
 - Guests are anonymous, so one person can still join twice from two devices. The organiser's lock and the 500-guest cap limit the damage.
 - Anyone with the link can create games. Add a Cloudflare rate-limiting rule or Access policy if you share the address widely.
 - Nicknames are typed by guests and appear on the organiser's screen, so the organiser should check the room before projecting it.

@@ -5,7 +5,7 @@ let token = code ? store(`nv-host-${code}`) : null;
 let baseUrl = location.origin;
 let lastJoinUrl = '';
 let es = null;
-const seenGuests = new Set();
+const guestTiles = new Map();
 
 function showError(msg) {
   const el = $('#err');
@@ -127,7 +127,7 @@ function render(s) {
   if (s.phase === 'lobby') {
     $('#lobby').hidden = false;
     $('#guests').textContent = s.guestCount;
-    renderGuests($('#guestgrid'), s.guests, seenGuests);
+    renderGuests($('#guestgrid'), s.guests, guestTiles, (g) => act({ action: 'kick', id: g.id }));
     $('#ncount').textContent = s.names.length;
     $('#qcount').textContent = s.questions.length;
     $('#nlist').replaceChildren(

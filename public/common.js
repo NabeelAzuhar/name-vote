@@ -135,12 +135,25 @@ function avatar(seed, cls = '') {
   return el;
 }
 
-// Adds a tile for each guest not yet shown (so existing tiles do not replay the pop-in).
-function renderGuests(grid, guests, seen, selfNick) {
+// Keeps the guest tiles in step with the list: new guests pop in, removed guests disappear,
+// and existing tiles are left alone so they do not replay the animation.
+// If onKick is given, each tile gets a button to remove that guest.
+function renderGuests(grid, guests, tiles, onKick) {
+  const ids = new Set((guests || []).map((g) => g.id));
+  for (const [id, el] of tiles) {
+    if (!ids.has(id)) {
+      el.remove();
+      tiles.delete(id);
+    }
+  }
   for (const g of guests || []) {
-    if (seen.has(g.id)) continue;
-    seen.add(g.id);
-    grid.append(h('div', { class: 'gtile pop' }, avatar(g.avatar), h('span', { class: 'gname' }, g.nick)));
+    if (tiles.has(g.id)) continue;
+    const tile = h('div', { class: 'gtile pop' }, avatar(g.avatar), h('span', { class: 'gname' }, g.nick));
+    if (onKick) {
+      tile.append(h('button', { type: 'button', class: 'kick', 'aria-label': `Remove ${g.nick}`, title: `Remove ${g.nick}`, onclick: () => onKick(g) }, '×'));
+    }
+    tiles.set(g.id, tile);
+    grid.append(tile);
   }
 }
 
@@ -264,7 +277,8 @@ function connect(url, onState, onGone, onStatus) {
         const r = await fetch(`${url}&v=${version}`, { cache: 'no-store' });
         if (r.status === 403 || r.status === 404) {
           stopped = true;
-          onGone();
+          const body = await r.json().catch(() => ({}));
+          onGone(body.error);
           return;
         }
         if (!r.ok) throw new Error('bad status');
@@ -300,7 +314,14 @@ function connect(url, onState, onGone, onStatus) {
     ws.onmessage = (e) => {
       if (e.data === 'pong') return;
       status(true);
-      onState(JSON.parse(e.data));
+      const d = JSON.parse(e.data);
+      if (d.removed) {
+        stopped = true;
+        ws.close();
+        onGone('removed');
+        return;
+      }
+      onState(d);
     };
     ws.onclose = (ev) => {
       clearInterval(ping);

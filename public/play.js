@@ -7,7 +7,7 @@ let orderFor = -1;
 let last = null;
 let avatarSeed = Number(store('nv-avatar')) || Math.floor(Math.random() * 2 ** 31);
 let meSeed = null;
-const seenGuests = new Set();
+const guestTiles = new Map();
 
 function drawPick() {
   $('#avpick').replaceChildren(avatar(avatarSeed, 'xl'));
@@ -24,7 +24,7 @@ function showError(msg) {
 }
 
 function hideAll() {
-  for (const id of ['join', 'wait', 'live', 'finished']) $('#' + id).hidden = true;
+  for (const id of ['join', 'wait', 'live', 'finished', 'removed']) $('#' + id).hidden = true;
 }
 
 async function start() {
@@ -46,11 +46,15 @@ function listen() {
   connect(
     `/api/rooms/${code}/state?guest=${encodeURIComponent(guestId)}`,
     render,
-    () => {
-      // Our guest id is unknown to the server (room restarted or expired): join again.
+    (reason) => {
       store(`nv-guest-${code}`, null);
       guestId = null;
       hideAll();
+      if (reason === 'removed') {
+        $('#removed').hidden = false;
+        return;
+      }
+      // Our guest id is unknown to the server (game restarted or expired): join again.
       start();
     },
     (ok) => { $('#conn').hidden = ok; },
@@ -126,7 +130,7 @@ function render(s) {
       meSeed = s.avatar;
       $('#me').replaceChildren(avatar(s.avatar, 'xl'));
     }
-    renderGuests($('#guestgrid'), s.guests, seenGuests);
+    renderGuests($('#guestgrid'), s.guests, guestTiles);
     return;
   }
 
@@ -158,3 +162,5 @@ function render(s) {
 }
 
 start();
+
+$('#rejoin').addEventListener('click', () => location.reload());
