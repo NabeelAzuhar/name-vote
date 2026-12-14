@@ -244,6 +244,13 @@ export function hostAction(room, b, now) {
       room.locked = b.locked === true;
       break;
     }
+    case 'moveQuestion': {
+      if ((err = lobbyOnly('Questions'))) return err;
+      const n = room.questions.length;
+      if (![b.from, b.to].every((i) => Number.isInteger(i) && i >= 0 && i < n)) return fail(400, 'Unknown question.');
+      room.questions.splice(b.to, 0, room.questions.splice(b.from, 1)[0]);
+      break;
+    }
     case 'start': {
       if (room.phase !== 'lobby') return fail(400, 'Already started.');
       if (room.names.length < 2) return fail(400, 'Add at least two names first.');

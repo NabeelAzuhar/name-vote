@@ -77,6 +77,12 @@ const again = await (await fetch(`${BASE}/api/rooms/${c3.code}/state?guest=${kid
 assert.strictEqual(again.error, 'removed');
 kicked.ws.close(); kh.ws.close();
 
+// Reordering questions
+const c6 = (await post('/api/rooms', { names: ['A', 'B'], questions: [{ text: 'one' }, { text: 'two' }, { text: 'three' }] })).body;
+assert.strictEqual((await post(`/api/rooms/${c6.code}/host`, { token: c6.hostToken, action: 'moveQuestion', from: 0, to: 2 })).status, 200);
+const st6 = await (await fetch(`${BASE}/api/rooms/${c6.code}/state?token=${c6.hostToken}&v=-1`)).json();
+assert.deepStrictEqual(st6.questions.map((q) => q.text), ['two', 'three', 'one']);
+
 // Hardening
 const plain = await fetch(`${BASE}/api/rooms/${code}/join`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '{"nickname":"x"}' });
 assert.strictEqual(plain.status, 415, 'non-JSON posts are refused');

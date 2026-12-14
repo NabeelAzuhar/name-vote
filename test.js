@@ -176,6 +176,21 @@ function listen(port, path) {
   await api('POST', `/api/rooms/${c4.code}/host`, { token: c4.hostToken, action: 'start' });
   assert.strictEqual((await kick(3)).status, 400, 'no kicking once the game has started');
 
+  // Reordering questions: lobby only, organiser only, validated
+  const c5 = (await api('POST', '/api/rooms', { names: ['A', 'B'], questions: [{ text: 'one' }, { text: 'two' }, { text: 'three' }] })).body;
+  const mv = (from, to, token = c5.hostToken) => api('POST', `/api/rooms/${c5.code}/host`, { token, action: 'moveQuestion', from, to });
+  const order = async () => (await api('GET', `/api/rooms/${c5.code}/state?token=${c5.hostToken}&v=-1`)).body.questions.map((q) => q.text);
+  assert.strictEqual((await mv(0, 2, 'bad')).status, 403, 'only the organiser can reorder');
+  assert.strictEqual((await mv(0, 5)).status, 400, 'out of range');
+  assert.strictEqual((await mv(-1, 1)).status, 400);
+  assert.strictEqual((await mv('0', 1)).status, 400, 'indexes must be integers');
+  assert.strictEqual((await mv(0, 2)).status, 200);
+  assert.deepStrictEqual(await order(), ['two', 'three', 'one'], 'first question moved to the end');
+  assert.strictEqual((await mv(2, 0)).status, 200);
+  assert.deepStrictEqual(await order(), ['one', 'two', 'three'], 'and back again');
+  await api('POST', `/api/rooms/${c5.code}/host`, { token: c5.hostToken, action: 'start' });
+  assert.strictEqual((await mv(0, 1)).status, 400, 'no reordering once the game has started');
+
   // Locking: new players are refused, existing ones are unaffected
   const c3 = (await api('POST', '/api/rooms', { names: ['A', 'B'] })).body;
   assert.strictEqual((await api('POST', `/api/rooms/${c3.code}/host`, { token: c3.hostToken, action: 'setLocked', locked: true })).status, 200);

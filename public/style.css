@@ -131,6 +131,14 @@ button.icon { padding: 6px 10px; }
 .chip button { background: transparent; color: var(--muted); padding: 0 8px; font-size: 1.1rem; box-shadow: none; }
 .qitem { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
 .qitem:first-child { border-top: 0; }
+.grip {
+  background: transparent; color: var(--purple-hi); box-shadow: none;
+  cursor: grab; touch-action: none; user-select: none;
+  padding: 4px 6px; font-size: 1.3rem; line-height: 1; letter-spacing: -.15em; flex: none;
+}
+.grip:hover { color: var(--pink); filter: none; }
+.dragging { position: relative; z-index: 5; background: #fff; border-radius: 12px; box-shadow: 0 8px 24px rgba(55, 40, 74, .3); cursor: grabbing; }
+.dragging .grip { cursor: grabbing; }
 .qitem .t { flex: 1; font-weight: 700; }
 .qitem .s { color: var(--muted); font-variant-numeric: tabular-nums; }
 

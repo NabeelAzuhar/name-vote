@@ -5,6 +5,7 @@ A live, Kahoot-style voting game for choosing a name. The organiser adds the can
 ## Features
 
 - **Organiser sets up the game:** a list of candidate names plus one or more questions, each with its own time limit.
+- **Reorder questions:** drag the ⋮⋮ handle next to a question to change the order, while setting up and in the lobby. Up and down arrow keys work on the handle too.
 - **Join in seconds:** guests scan a QR code or type a five-character game code. No accounts or sign-up.
 - **Live podium:** places 1, 2 and 3, updated as votes arrive. If names tie, they all stand on the same place with their vote counts.
 - **Top 5 list:** the five leading names with their votes.

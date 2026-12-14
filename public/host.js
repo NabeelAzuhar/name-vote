@@ -18,6 +18,7 @@ function addQuestionRow(text = '', seconds = 30) {
   const row = h(
     'div',
     { class: 'row qrow' },
+    gripButton(),
     h('input', { class: 'grow q-text', maxlength: 140, placeholder: 'Which name is best?', value: text, 'aria-label': 'Question' }),
     h('input', { class: 'num q-sec', type: 'number', min: 5, max: 600, value: seconds, 'aria-label': 'Seconds' }),
     h('span', { class: 'muted small' }, 'sec'),
@@ -106,16 +107,22 @@ async function act(body) {
   try {
     await api(`/api/rooms/${code}/host`, { token, ...body });
     showError('');
+    return true;
   } catch (e) {
     showError(e.message);
+    return false;
   }
 }
 
 const timer = makeTimer($('#time'), $('#bar'));
 
 let locked = false;
+let dragging = false; // pause re-rendering the question list while it is being dragged
+let lastState = null;
+let focusGripAt = null; // after a keyboard move, put focus back on the moved question's grip
 
 function render(s) {
+  lastState = s;
   for (const id of ['lobby', 'live', 'finished']) $('#' + id).hidden = true;
   locked = !!s.locked;
   $('#lockrow').hidden = s.phase === 'finished';
@@ -136,14 +143,22 @@ function render(s) {
           h('button', { type: 'button', 'aria-label': `Remove ${n}`, onclick: () => act({ action: 'removeName', index: i }) }, '×')),
       ),
     );
-    $('#qlist').replaceChildren(
-      ...s.questions.map((q, i) =>
-        h('div', { class: 'qitem' },
-          h('span', { class: 't' }, `${i + 1}. ${q.text}`),
-          h('span', { class: 's' }, `${q.seconds}s`),
-          h('button', { type: 'button', class: 'icon danger', 'aria-label': 'Remove question', onclick: () => act({ action: 'removeQuestion', index: i }) }, '×')),
-      ),
-    );
+    if (!dragging) {
+      $('#qlist').replaceChildren(
+        ...s.questions.map((q, i) =>
+          h('div', { class: 'qitem' },
+            gripButton(),
+            h('span', { class: 't' }, `${i + 1}. ${q.text}`),
+            h('span', { class: 's' }, `${q.seconds}s`),
+            h('button', { type: 'button', class: 'icon danger', 'aria-label': 'Remove question', onclick: () => act({ action: 'removeQuestion', index: i }) }, '×')),
+        ),
+      );
+      if (focusGripAt !== null) {
+        const g = $('#qlist').children[focusGripAt];
+        if (g) $('.grip', g).focus();
+        focusGripAt = null;
+      }
+    }
     const ok = s.names.length >= 2;
     $('#start').disabled = !ok;
     $('#starthint').textContent = ok
@@ -175,6 +190,18 @@ function render(s) {
 }
 
 // ---------- wiring ----------
+makeSortable($('#qrows'), { item: '.qrow', grip: '.grip', onDrop() {} });
+makeSortable($('#qlist'), {
+  item: '.qitem',
+  grip: '.grip',
+  onStart: () => { dragging = true; },
+  onEnd: () => { dragging = false; },
+  async onDrop(from, to, viaKeyboard) {
+    if (viaKeyboard) focusGripAt = to;
+    const ok = await act({ action: 'moveQuestion', from, to });
+    if (!ok && lastState) render(lastState); // put the list back in the server's order if the move failed
+  },
+});
 $('#addq').addEventListener('click', () => addQuestionRow());
 $('#create').addEventListener('click', create);
 $('#addname').addEventListener('submit', async (e) => {

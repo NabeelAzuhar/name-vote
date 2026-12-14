@@ -157,6 +157,76 @@ function renderGuests(grid, guests, tiles, onKick) {
   }
 }
 
+// ---------- drag to reorder ----------
+// Makes the children of `list` reorderable by dragging their grip (mouse or touch) or by pressing
+// the up and down arrow keys on it. Calls onDrop(from, to, viaKeyboard) once per finished move.
+// onStart and onEnd let the caller pause re-rendering while a drag is in progress.
+function makeSortable(list, { item: itemSel, grip: gripSel, onDrop, onStart, onEnd }) {
+  const kids = () => [...list.children];
+
+  list.addEventListener('pointerdown', (e) => {
+    const grip = e.target.closest(gripSel);
+    const item = grip && grip.closest(itemSel);
+    if (!item || item.parentElement !== list || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.preventDefault();
+    const from = kids().indexOf(item);
+    let startY = e.clientY;
+    item.classList.add('dragging');
+    document.body.style.userSelect = 'none';
+    onStart && onStart();
+
+    const move = (ev) => {
+      item.style.transform = `translateY(${ev.clientY - startY}px)`;
+      const r = item.getBoundingClientRect();
+      const centre = r.top + r.height / 2;
+      for (;;) {
+        const before = item.offsetTop;
+        const next = item.nextElementSibling;
+        const prev = item.previousElementSibling;
+        const nr = next && next.getBoundingClientRect();
+        const pr = prev && prev.getBoundingClientRect();
+        if (next && centre > nr.top + nr.height / 2) list.insertBefore(next, item);
+        else if (prev && centre < pr.top + pr.height / 2) list.insertBefore(prev, item.nextSibling);
+        else break;
+        // Moving a neighbour shifts the item's layout position; keep it under the pointer.
+        startY += item.offsetTop - before;
+        item.style.transform = `translateY(${ev.clientY - startY}px)`;
+      }
+    };
+    const end = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      item.classList.remove('dragging');
+      item.style.transform = '';
+      document.body.style.userSelect = '';
+      const to = kids().indexOf(item);
+      onEnd && onEnd();
+      if (to !== from) onDrop(from, to, false);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  });
+
+  list.addEventListener('keydown', (e) => {
+    const grip = e.target.closest(gripSel);
+    const item = grip && grip.closest(itemSel);
+    if (!item || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    const from = kids().indexOf(item);
+    const to = from + (e.key === 'ArrowUp' ? -1 : 1);
+    if (to < 0 || to >= kids().length) return;
+    const other = kids()[to];
+    list.insertBefore(item, e.key === 'ArrowUp' ? other : other.nextSibling);
+    grip.focus();
+    onDrop(from, to, true);
+  });
+}
+
+const gripButton = () =>
+  h('button', { type: 'button', class: 'grip', 'aria-label': 'Reorder question. Drag, or press the up and down arrow keys.', title: 'Drag to reorder' }, '⋮⋮');
+
 // ---------- results ----------
 const votesText = (n) => (n === 1 ? '1 vote' : `${n} votes`);
 
